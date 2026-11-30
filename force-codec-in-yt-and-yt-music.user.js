@@ -94,9 +94,16 @@
   var VIDEO_FAMILIES = ['vp9', 'vp8', 'av1', 'avc', 'hevc'];
   var AUDIO_FAMILIES = ['opus', 'aac', 'flac', 'vorbis', 'mp3'];
 
+  var PARSED_MIME_CACHE = Object.create(null);
+  var PARSED_MIME_CACHE_KEYS = [];
+  var PARSED_MIME_CACHE_LIMIT = 128;
+
   /** 'video/webm; codecs="vp09.00.51.08"' -> {container, kind, codecs[]} */
   function parseMimeType(mime) {
     if (typeof mime !== 'string' || mime.indexOf('/') === -1) return null;
+    if (Object.prototype.hasOwnProperty.call(PARSED_MIME_CACHE, mime)) {
+      return PARSED_MIME_CACHE[mime];
+    }
     var s = mime.trim();
     var semi = s.indexOf(';');
     var container = (semi === -1 ? s : s.slice(0, semi)).trim().toLowerCase();
@@ -111,7 +118,13 @@
         if (t) codecs.push(t);
       });
     }
-    return { container: container, kind: kind, codecs: codecs };
+    var parsed = { container: container, kind: kind, codecs: codecs };
+    if (PARSED_MIME_CACHE_KEYS.length >= PARSED_MIME_CACHE_LIMIT) {
+      delete PARSED_MIME_CACHE[PARSED_MIME_CACHE_KEYS.shift()];
+    }
+    PARSED_MIME_CACHE[mime] = parsed;
+    PARSED_MIME_CACHE_KEYS.push(mime);
+    return parsed;
   }
 
   /** Map any codec string (profile string) to a simple family. */
