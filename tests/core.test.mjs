@@ -51,6 +51,12 @@ t('unquoted and single-quoted codecs', () => {
   eq(p3.kind, 'video'); eq(p3.codecs, ['vp9']);
 });
 t('invalid input -> null', () => eq(core.parseMimeType(undefined), null));
+t('repeat MIME strings reuse the bounded parsed result', () => {
+  const mime = 'video/webm; codecs="vp09.00.51.08"';
+  const first = core.parseMimeType(mime);
+  const second = core.parseMimeType(mime);
+  ok(first === second, 'identical MIME strings should avoid reparsing');
+});
 
 console.log('codecFamily');
 t('vp9/vp09 -> vp9', () => { eq(core.codecFamily('vp9'), 'vp9'); eq(core.codecFamily('vp09.00.51.08'), 'vp9'); });
